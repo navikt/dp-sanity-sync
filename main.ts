@@ -1,15 +1,10 @@
 import { requestAzureClientCredentialsToken } from "@navikt/oasis";
 import { createClient as createSanityClient } from "@sanity/client";
-import { load } from "@std/dotenv";
 import createClient from "openapi-fetch";
-import { paths } from "./openapi/behandling-typer.ts";
+import type { paths } from "./openapi/behandling-typer.ts";
 
-await load({
-  export: true,
-});
-
-const dataset = Deno.env.get("SANITY_DATASET") || "development";
-const token = Deno.env.get("SANITY_TOKEN") || "";
+const dataset = process.env.SANITY_DATASET || "development";
+const token = process.env.SANITY_TOKEN || "";
 
 const sanityClient = createSanityClient({
   projectId: "rt6o382n",
@@ -20,11 +15,11 @@ const sanityClient = createSanityClient({
 });
 
 const behandlingClient = createClient<paths>({
-  baseUrl: Deno.env.get("DP_BEHANDLING_URL"),
+  baseUrl: process.env.DP_BEHANDLING_URL,
 });
 
 async function hentOpplysninger() {
-  const audience = Deno.env.get("DP_BEHANDLING_AUDIENCE");
+  const audience = process.env.DP_BEHANDLING_AUDIENCE;
   if (!audience) {
     throw new Error("DP_BEHANDLING_AUDIENCE is not set");
   }
@@ -95,7 +90,7 @@ async function syncOpplysninger() {
     }
   }
 
-  const dryRun = Deno.env.get("DRY_RUN") === "true";
+  const dryRun = process.env.DRY_RUN === "true";
   if (!dryRun) {
     await transaction.commit();
     console.info(`Ferdig! Synka ${opplysninger.length} opplysninger`);

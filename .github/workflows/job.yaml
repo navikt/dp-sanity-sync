@@ -18,14 +18,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Generer .npmrc
-        run: |
-          cat <<'EOF' > .npmrc
-          //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
-          @navikt:registry=https://npm.pkg.github.com/
-          engine-strict=true
-          EOF
-
       - name: Bygg og push Docker image
         uses: nais/docker-build-push@v1
         id: docker-build-push

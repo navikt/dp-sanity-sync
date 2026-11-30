@@ -1,18 +1,22 @@
-FROM denoland/deno:alpine@sha256:75749604f68aea01d39bead15fd1c86343639e44eb8c58ab051da8a924799d01 AS builder
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26-dev AS builder
 
+USER root
 WORKDIR /app
-COPY . .
-# .npmrc only contains a ${NODE_AUTH_TOKEN} placeholder; the secret is mounted at build time and never stored in a layer.
+RUN npm install -g pnpm@12.3.4
+
+COPY package.json pnpm-lock.yaml .npmrc ./
+# The auth line goes in a user-level .npmrc: pnpm did not pick it up from the project .npmrc here.
+# It only contains a ${NODE_AUTH_TOKEN} placeholder; the secret is mounted at build time and never stored in a layer.
+RUN printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > /root/.npmrc
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
-    deno install --frozen && \
-    # Compile the main app so that it doesn't need to be compiled each startup/entry.
-    deno cache --frozen main.ts
+    pnpm install --frozen-lockfile --prod
 
-# Distroless has no shell/package manager, so deno install/cache must happen in the builder stage above.
-FROM denoland/deno:distroless@sha256:88882a0c54683c0953cdc26684e02111aa93c1f66e8c489900281ae4a3f5c8ad
+# Runtime has no shell/package manager, so dependencies must be installed in the builder stage above.
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26
 
 WORKDIR /app
-COPY --from=builder /app /app
-COPY --from=builder /deno-dir /deno-dir
+COPY --from=builder /app/node_modules ./node_modules
+COPY package.json main.ts ./
+COPY openapi ./openapi
 
-CMD ["run", "-P", "main.ts"]
+CMD ["--env-file-if-exists=.env", "main.ts"]
