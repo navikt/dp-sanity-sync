@@ -1,4 +1,6 @@
-.git
-.github
-.nais
-.env
+*
+!package.json
+!pnpm-lock.yaml
+!.npmrc
+!main.ts
+!openapi/

@@ -108,7 +108,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NyBehandling"];
+                    "application/json": components["schemas"]["NyRevurdering"] | components["schemas"]["NyManuellBehandling"] | components["schemas"]["NyKlage"];
                 };
             };
             responses: {
@@ -132,6 +132,57 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sak/{sakId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Sakens id. Dette tilsvarer behandlingskjedeId, altså en sammenhengende rettighetsperiode. */
+                sakId: string;
+            };
+            cookie?: never;
+        };
+        /** Hent status og behandlingshistorikk for en sak */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Sakens id. Dette tilsvarer behandlingskjedeId, altså en sammenhengende rettighetsperiode. */
+                    sakId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Sak"];
+                    };
+                };
+                /** @description Feil ved henting av sak */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -232,6 +283,59 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/behandling/{behandlingId}/flytt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Behandlingens id */
+                behandlingId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Flytt en behandling til en annen behandling */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Behandlingens id */
+                    behandlingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["FlyttBehandling"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Feil ved henting av behandling */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -399,6 +503,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Behandlingen er ikke i korrekt tilstand for godkjenning */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
                 };
                 /** @description Feil ved godkjenn av behandling */
                 default: {
@@ -589,7 +702,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Endre en eksisterende opplysning
+         * @description Endrer verdi og/eller gyldighetsperiode på opplysningen. Opplysningen får en ny revisjon som erstatter hele den eksisterende, og utledede opplysninger beregnes på nytt. Oppgis gyldigFraOgMed erstattes hele perioden (utelatt gyldigTilOgMed betyr åpen periode), ellers beholdes perioden.
+         */
+        put: operations["endreOpplysning"];
         post?: never;
         /** Fjern en opplysning */
         delete: operations["fjernOpplysning"];
@@ -709,6 +826,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/oppdateringer/person": {
+        parameters: {
+            query?: {
+                /** @description Start cursor for replay av oppdateringer. Hvis ikke satt brukes Last-Event-ID eller siste oppdatering i scope. */
+                since?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Strøm av oppdateringer for en person (SSE).
+         *
+         *     Domenespesifikke `event`-typer:
+         *     - `behandling_opprettet`
+         *     - `behandling_endret_tilstand`
+         *     - `forslag_til_behandlingsresultat`
+         *     - `behandlingsresultat`
+         *     - `behandling_avbrutt`
+         *     - `avklaring_lukket`
+         *
+         *     Tekniske kontroll-events:
+         *     - `ping` (heartbeat)
+         *     - `close` (stream må reconnectes, f.eks. reauth)
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Start cursor for replay av oppdateringer. Hvis ikke satt brukes Last-Event-ID eller siste oppdatering i scope. */
+                    since?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["IdentForesporsel"];
+                };
+            };
+            responses: {
+                /** @description OK (text/event-stream) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": string;
+                    };
+                };
+                /** @description For mange samtidige oppdateringsstrømmer */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+                /** @description Feil ved oppretting av oppdateringsstrøm */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/oppdateringer/behandling/{behandlingId}": {
+        parameters: {
+            query?: {
+                /** @description Start cursor for replay av oppdateringer. Hvis ikke satt brukes Last-Event-ID eller siste oppdatering i scope. */
+                since?: number;
+            };
+            header?: never;
+            path: {
+                behandlingId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * @description Strøm av oppdateringer for en behandling (SSE).
+         *
+         *     Domenespesifikke `event`-typer:
+         *     - `behandling_opprettet`
+         *     - `behandling_endret_tilstand`
+         *     - `forslag_til_behandlingsresultat`
+         *     - `behandlingsresultat`
+         *     - `behandling_avbrutt`
+         *     - `avklaring_lukket`
+         *
+         *     Tekniske kontroll-events:
+         *     - `ping` (heartbeat)
+         *     - `close` (stream må reconnectes, f.eks. reauth)
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Start cursor for replay av oppdateringer. Hvis ikke satt brukes Last-Event-ID eller siste oppdatering i scope. */
+                    since?: number;
+                };
+                header?: never;
+                path: {
+                    behandlingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK (text/event-stream) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": string;
+                    };
+                };
+                /** @description For mange samtidige oppdateringsstrømmer */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+                /** @description Feil ved oppretting av oppdateringsstrøm */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ferietillegg/generer/{opptjenings\u00E5r}": {
+        parameters: {
+            query?: {
+                /** @description Om vi skal faktisk sende ut meldinger om ferietillegg, eller bare simulere det for å se hva som ville blitt sendt ut */
+                dryRun?: boolean;
+            };
+            header?: never;
+            path: {
+                "opptjenings\u00E5r": number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Genererer ferietillegg for alle behandlinger som har utbetaling i det gitte året */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Om vi skal faktisk sende ut meldinger om ferietillegg, eller bare simulere det for å se hva som ville blitt sendt ut */
+                    dryRun?: boolean;
+                };
+                header?: never;
+                path: {
+                    "opptjenings\u00E5r": number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FerietilleggKvittering"];
+                    };
+                };
+                /** @description Feil ved generering av ferietillegg */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpProblem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dataprodukt/behandling": {
         parameters: {
             query: {
@@ -765,26 +1093,270 @@ export interface paths {
         trace?: never;
     };
 }
-export type webhooks = Record<string, never>;
+export interface webhooks {
+    "s\u00F8knadsbehandling_opprettet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publiseres når en behandling av en søknad opprettes
+         * @description Tynn hendelse med henvisning til søknadId. Publiseres på rapid-topicet, ikke via HTTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SoknadsbehandlingOpprettet"];
+                };
+            };
+            responses: {
+                /** @description Meldingen er mottatt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "s\u00F8knadsbehandling_ferdig": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publiseres når en behandling av en søknad er ferdigstilt
+         * @description Tynn hendelse med henvisning til søknadId og utfallet av behandlingen (avgjørelse og rettighetsperioder). Publiseres på rapid-topicet, ikke via HTTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SoknadsbehandlingFerdig"];
+                };
+            };
+            responses: {
+                /** @description Meldingen er mottatt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "s\u00F8knadsbehandling_avbrutt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publiseres når en behandling av en søknad avbrytes uten å bli ferdigstilt
+         * @description Tynn hendelse med henvisning til søknadId og eventuell årsak. Publiseres på rapid-topicet, ikke via HTTP.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SoknadsbehandlingAvbrutt"];
+                };
+            };
+            responses: {
+                /** @description Meldingen er mottatt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    behandlingsresultat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publiseres når en behandling er ferdigstilt, med resultatet av behandlingen
+         * @description Fullstendig behandlingsresultat (opplysninger, utbetalinger, avgjørelse m.m.), publisert på rapid-topicet av `PersonMediator`. Samme schema (`Behandlingsresultat`) brukes også som respons for `GET /behandling/{behandlingId}/behandlingsresultat` i HTTP-API-et — Kafka- meldingen og HTTP-responsen er alltid i sync fordi begge genereres fra samme fabrikt-DTO.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["Behandlingsresultat"];
+                };
+            };
+            responses: {
+                /** @description Meldingen er mottatt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export interface components {
     schemas: {
         Rekjoring: {
             ident: components["schemas"]["Personident"];
-            opplysninger?: components["schemas"]["OpplysningsId"][];
+            oppfrisk?: components["schemas"]["OpplysningTypeId"][];
         };
         IdentForesporsel: {
             ident: components["schemas"]["Personident"];
         };
-        NyBehandling: {
-            ident: components["schemas"]["Personident"];
-            hendelse?: components["schemas"]["Hendelse"];
-            /** Format: date */
-            "pr\u00F8vingsdato"?: string;
-            begrunnelse?: string;
+        Oppdatering: {
+            /** Format: int64 */
+            id: number;
+            type: components["schemas"]["OppdateringEventType"];
+            /** @description Hendelsesspesifikk payload (SSE data-felt) */
+            payload: Record<string, never>;
         };
+        /**
+         * @description Domenespesifikke SSE event-typer som sendes i oppdateringsstrømmen
+         * @enum {string}
+         */
+        OppdateringEventType: "behandling_opprettet" | "behandling_endret_tilstand" | "forslag_til_behandlingsresultat" | "behandlingsresultat" | "behandling_avbrutt" | "avklaring_lukket";
+        NyBehandling: {
+            behandlingstype: components["schemas"]["Behandlingstype"];
+            regelverk?: components["schemas"]["RegelverkType"];
+            ident: components["schemas"]["Personident"];
+            begrunnelse?: string;
+            /**
+             * Format: date
+             * @description Når hendelsen skjedde, hvis ikke settes det til nåværende tidspunkt
+             */
+            skjedde?: string;
+        };
+        NyRevurdering: Omit<components["schemas"]["NyBehandling"], "behandlingstype"> & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "Revurdering";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "Revurdering";
+        };
+        NyManuellBehandling: Omit<components["schemas"]["NyBehandling"], "behandlingstype"> & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "Manuell";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "Manuell";
+        };
+        NyKlage: Omit<components["schemas"]["NyBehandling"], "behandlingstype"> & {
+            /** @description ID for klagen i kildesystemet */
+            id: string;
+            kildesystem: components["schemas"]["KlageKildesystem"];
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "OmgjøringEtterKlage";
+        } & {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            behandlingstype: "OmgjøringEtterKlage";
+        };
+        /**
+         * @description Kildesystemet klagen kommer fra
+         * @enum {string}
+         */
+        KlageKildesystem: "Førsteinstans" | "Klageinstans" | "Trygderetten";
+        /** @enum {string} */
+        Behandlingstype: "Revurdering" | "Manuell" | "OmgjøringEtterKlage";
+        /**
+         * @description Hvilket regelverk behandlingen skal kjøre under. Dagpenger er default.
+         * @enum {string}
+         */
+        RegelverkType: "Dagpenger" | "Ferietillegg" | "Utestengning";
         NyOpplysning: {
             opplysningstype: components["schemas"]["OpplysningTypeId"];
             verdi: string;
+            begrunnelse: string;
+            /** Format: date */
+            gyldigFraOgMed?: string;
+            /** Format: date */
+            gyldigTilOgMed?: string;
+        };
+        EndreOpplysning: {
+            verdi?: string;
             begrunnelse: string;
             /** Format: date */
             gyldigFraOgMed?: string;
@@ -809,6 +1381,8 @@ export interface components {
             behandlingId: components["schemas"]["BehandlingId"];
             /** @description Hvilken hendelse som utløste behandlingen */
             behandletHendelse: components["schemas"]["Hendelse"];
+            /** @description Hvilket regelverk behandlingen kjører under. Dagpenger er default. */
+            regelverk: string;
             /** @description Hvilken behandlingskjede denne behandlingen tilhører. Dette tilsvarer en sammenhengende rettighetsperiode eller sak om du vil. */
             behandlingskjedeId: components["schemas"]["BehandlingId"];
             /** @description Hvilken behandling denne behandlingen er basert på, hvis noen */
@@ -833,22 +1407,26 @@ export interface components {
             "f\u00F8rteTil": components["schemas"]["Avgj\u00F8relse"];
         };
         Behandling: components["schemas"]["Behandlingskonvolutt"] & {
+            /** @description Aktøren som opprettet behandlingen, hvis oppretteren er kjent */
+            opprettetAv?: components["schemas"]["Oppretter"];
             kreverTotrinnskontroll: boolean;
             tilstand: components["schemas"]["BehandlingTilstand"];
             avklaringer: components["schemas"]["Avklaring"][];
             "vilk\u00E5r": components["schemas"]["Regelsett"][];
             fastsettelser: components["schemas"]["Regelsett"][];
+            /** @description Regler som ut ifra saksbehandlingskonteksten har vært relevante for den konkrete behandlingen */
+            saksbehandlingsregler?: components["schemas"]["Regelsett"][];
             /** @description Alle opplysninger som har vært til stede under behandlingen, også historiske */
             opplysninger: components["schemas"]["RedigerbareOpplysninger"][];
             /** @description Hvilken avgjørelse behandlingen foreslår */
             forslagOm: components["schemas"]["Avgj\u00F8relse"];
         };
         /** @enum {string} */
-        "Avgj\u00F8relse": "Innvilgelse" | "Avslag" | "Stans" | "Gjenopptak" | "Endring";
+        "Avgj\u00F8relse": "Innvilgelse" | "Avslag" | "Stans" | "Gjenopptak" | "Endring" | "Opphør";
         /** @enum {string} */
         BehandlingTilstand: "UnderOpprettelse" | "UnderBehandling" | "Redigert" | "ForslagTilVedtak" | "Låst" | "Avbrutt" | "Ferdig" | "TilGodkjenning" | "TilBeslutning";
         /** @enum {string} */
-        RegelsettType: "Vilkår" | "Fastsettelse";
+        RegelsettType: "Vilkår" | "Fastsettelse" | "Prosess";
         RegelsettMeta: {
             /** @description Unik identifikator for dette regelsettet */
             id: string;
@@ -868,6 +1446,8 @@ export interface components {
             synlig: boolean;
             redigerbar: boolean;
             redigertAvSaksbehandler: boolean;
+            /** @description Indikerer om opplysningen kan oppfriskes (enten hentes inn eller utledes på nytt) */
+            kanOppfriskes: boolean;
             "form\u00E5l": components["schemas"]["Form\u00E5l"];
         };
         SaksbehandlersVurderinger: {
@@ -891,6 +1471,8 @@ export interface components {
             avklartAv?: components["schemas"]["Saksbehandler"];
             /** @description Hvilke regelsett avklaringen påvirker */
             regelsett: components["schemas"]["RegelsettMeta"][];
+            /** @description Opplysninger som utløste at avklaringen ble (gjen)åpnet */
+            opplysninger?: components["schemas"]["OpplysningsId"][];
         };
         Opplysningstype: {
             opplysningTypeId: components["schemas"]["OpplysningTypeId"];
@@ -938,6 +1520,8 @@ export interface components {
             id: components["schemas"]["OpplysningsId"];
             /** Format: date-time */
             opprettet: string;
+            /** @enum {string} */
+            type?: "Faktum" | "Hypotese";
             opprinnelse: components["schemas"]["Opprinnelse"];
             /**
              * Format: date
@@ -1080,17 +1664,25 @@ export interface components {
             datatype: "barn";
         };
         BarnVerdi: {
+            /** @enum {string} */
+            kilde?: "Register" | "Søknad" | "Saksbehandler";
+            /** @description Fødselsnummer eller D-nummer for barn fra Folkeregisteret */
+            ident?: string;
             /** Format: date */
             "f\u00F8dselsdato": string;
             fornavnOgMellomnavn?: string;
             etternavn?: string;
+            /** @deprecated */
             statsborgerskap?: string;
+            oppholdsland?: string;
+            "fors\u00F8rgeransvar": boolean;
             kvalifiserer: boolean;
+            begrunnelse?: string;
         };
         /** @description Kilde for opplysningen */
         Opplysningskilde: {
             /** @enum {string} */
-            type: "Saksbehandler" | "System";
+            type: "Saksbehandler" | "System" | "Behovsløser";
             /** Format: date-time */
             registrert: string;
             ident?: string | null;
@@ -1122,6 +1714,11 @@ export interface components {
         Saksbehandler: {
             ident: string;
         };
+        Oppretter: {
+            /** @enum {string} */
+            type: "Saksbehandler" | "System";
+            ident: string;
+        };
         /**
          * @description Hvilken datatype opplysningen har, for å kunne validere at verdi er riktig format
          * @enum {string}
@@ -1130,6 +1727,10 @@ export interface components {
         Kvittering: {
             /** Format: uuid */
             behandlingId: string;
+        };
+        FlyttBehandling: {
+            /** @default null */
+            "nyBasertP\u00E5": components["schemas"]["BehandlingId"];
         };
         Saksbehandlerbegrunnelse: {
             begrunnelse: string;
@@ -1151,181 +1752,14 @@ export interface components {
              * @description A URI reference that identifies the specific occurrence of the problem. It may or may not yield further information if dereferenced
              */
             instance?: string;
+        } & {
+            [key: string]: unknown;
         };
-        Vedtak: {
-            /** Format: uuid */
-            behandlingId: string;
-            /** @deprecated */
-            "basertP\u00E5Behandlinger"?: string[];
-            /** Format: uuid */
-            "basertP\u00E5Behandling"?: string | null;
-            fagsakId: string;
-            automatisk?: boolean;
-            /** @description Person vedtak gjelder for */
-            ident: components["schemas"]["Personident"];
-            /**
-             * Format: date-time
-             * @description Når vedtaket ble fattet
-             */
-            vedtakstidspunkt: string;
-            /**
-             * Format: date
-             * @description Hvilken dato vedtaket har virkning fra
-             */
-            virkningsdato: string;
-            /** @description Hvilke saksbehandlere har vært involvert i behandlingen */
-            behandletAv: components["schemas"]["BehandletAv"][];
-            /** @description Hvilken hendelse som utløste behandlingen */
-            behandletHendelse: components["schemas"]["Hendelse"];
-            /**
-             * @description En liste over vilkår som er vurdert i behandlingen
-             * @example [
-             *       {
-             *         "navn": "Opphold i Norge",
-             *         "hjemmel": "Folketrygdloven § 4-2",
-             *         "status": "Oppfylt",
-             *         "virkningsdato": "2021-01-01T12:00:00Z"
-             *       },
-             *       {
-             *         "navn": "Krav til minsteinntekt",
-             *         "hjemmel": "Folketrygdloven § 4-4",
-             *         "status": "IkkeOppfylt",
-             *         "virkningsdato": "2021-01-01T12:00:00Z"
-             *       }
-             *     ]
-             */
-            "vilk\u00E5r": components["schemas"]["Vilkaar"][];
-            /** @description Hvilke rettigheter som er fastsatt i vedtaket */
-            fastsatt: {
-                utfall: boolean;
-                /** @enum {string} */
-                status?: "Innvilget" | "Avslått" | "Stanset" | "Avsluttet";
-                grunnlag?: {
-                    grunnlag: number;
-                    begrunnelse?: components["schemas"]["Forklaring"];
-                };
-                fastsattVanligArbeidstid?: {
-                    vanligArbeidstidPerUke: number;
-                    nyArbeidstidPerUke: number;
-                    begrunnelse?: components["schemas"]["Forklaring"];
-                };
-                sats?: {
-                    dagsats?: number;
-                    dagsatsMedBarnetillegg: number;
-                    begrunnelse?: components["schemas"]["Forklaring"];
-                    barn?: components["schemas"]["Barn"][];
-                };
-                samordning?: components["schemas"]["Samordning"][];
-                /**
-                 * @example [
-                 *       {
-                 *         "navn": "Dagpengeperiode",
-                 *         "type": "uker",
-                 *         "verdi": 52
-                 *       },
-                 *       {
-                 *         "navn": "Permitteringsperiode",
-                 *         "type": "uker",
-                 *         "verdi": 26
-                 *       },
-                 *       {
-                 *         "navn": "Egenandel",
-                 *         "type": "beløp",
-                 *         "verdi": 3000
-                 *       }
-                 *     ]
-                 */
-                kvoter?: components["schemas"]["Kvote"][];
-            };
-            /**
-             * @example {
-             *       "kvoter": [
-             *         {
-             *           "navn": "Dagpengeperiode",
-             *           "type": "dager",
-             *           "verdi": 230
-             *         },
-             *         {
-             *           "navn": "Permitteringsperiode",
-             *           "type": "dager",
-             *           "verdi": 130
-             *         },
-             *         {
-             *           "navn": "Egenandel",
-             *           "type": "beløp",
-             *           "verdi": 0
-             *         }
-             *       ]
-             *     }
-             */
-            "gjenst\u00E5ende"?: {
-                kvoter?: components["schemas"]["Kvote"][];
-            };
-            /**
-             * @example [
-             *       {
-             *         "dato": "2021-01-01",
-             *         "sats": 1000,
-             *         "gradertSats": 500,
-             *         "utbetaling": 300
-             *       },
-             *       {
-             *         "dato": "2021-01-15",
-             *         "sats": 1000,
-             *         "gradertSats": 500,
-             *         "utbetaling": 500
-             *       }
-             *     ]
-             */
-            utbetalinger: components["schemas"]["Utbetaling"][];
-            opplysninger: components["schemas"]["Opplysning"][];
-        };
-        /**
-         * @example [
-         *       {
-         *         "type": "Sykepenger",
-         *         "beløp": 100,
-         *         "grad": 20
-         *       },
-         *       {
-         *         "type": "Pensjon fra en offentlig tjenestepensjonsordning beløp",
-         *         "beløp": 100,
-         *         "grad": 0
-         *       }
-         *     ]
-         */
-        Samordning: {
-            type: string;
-            "bel\u00F8p": number;
-            grad: number;
-        };
-        /** @description En tynn versjon av regeltre og data som førte til resultatet */
-        Forklaring: Record<string, never>;
-        Vilkaar: {
-            navn: components["schemas"]["VilkaarNavn"];
-            hjemmel?: string;
-            /** @enum {string} */
-            status: "Oppfylt" | "IkkeOppfylt";
-            /** Format: date-time */
-            vurderingstidspunkt: string;
-            periode?: components["schemas"]["Periode"];
-        };
-        Barn: {
-            /** Format: date */
-            "f\u00F8dselsdato"?: string;
-            kvalifiserer?: boolean;
-        };
-        Kvote: {
-            navn?: string;
-            /** @enum {string} */
-            type?: "dager" | "uker" | "beløp";
-            verdi?: number;
-        };
-        Periode: {
+        LukketPeriode: {
             /** Format: date */
             fraOgMed: string;
             /** Format: date */
-            tilOgMed?: string;
+            tilOgMed: string;
         };
         /** @description En periode hvor brukeren har fått vurdert sin rett på dagpenger og utfallet av vurderingen */
         Rettighetsperiode: {
@@ -1350,6 +1784,8 @@ export interface components {
             sats: number;
             utbetaling: number;
             opprinnelse?: components["schemas"]["Opprinnelse"];
+            /** @enum {string} */
+            dagpengeType: "OrdinæreDagpenger" | "Ferietillegg";
         };
         BehandletAv: {
             /** @enum {string} */
@@ -1365,12 +1801,50 @@ export interface components {
             datatype: string;
             id: string;
             /** @enum {string} */
-            type: "Søknad" | "Meldekort" | "Manuell";
+            type: "Søknad" | "Meldekort" | "Manuell" | "Migrering" | "Omgjøring" | "Arbeidssøkerperiode" | "Ferietillegg" | "Samordning" | "KlageFørsteinstans" | "KlageKlageinstans" | "KlageTrygderetten";
             /**
              * Format: date
              * @description Når hendelsen skjedde på utsiden av vårt system
              */
             skjedde: string;
+        };
+        /** @description Tynn Kafka-melding publisert (ikke en del av HTTP-API-et) når en behandling av en søknad opprettes, med henvisning til søknadId. */
+        SoknadsbehandlingOpprettet: {
+            ident: string;
+            /** Format: uuid */
+            behandlingId: string;
+            /** Format: uuid */
+            behandlingsskjedeId: string;
+            /** Format: uuid */
+            "s\u00F8knadId": string;
+        };
+        /** @description Tynn Kafka-melding publisert (ikke en del av HTTP-API-et) når en behandling av en søknad er ferdigstilt, med henvisning til søknadId og utfallet av behandlingen. */
+        SoknadsbehandlingFerdig: {
+            ident: string;
+            /** Format: uuid */
+            behandlingId: string;
+            /** Format: uuid */
+            behandlingsskjedeId: string;
+            /** Format: uuid */
+            "s\u00F8knadId": string;
+            "f\u00F8rteTil": components["schemas"]["Avgj\u00F8relse"];
+            rettighetsperioder: components["schemas"]["Rettighetsperiode"][];
+        };
+        /** @description Tynn Kafka-melding publisert (ikke en del av HTTP-API-et) når en behandling av en søknad avbrytes uten å bli ferdigstilt, med henvisning til søknadId og eventuell årsak. */
+        SoknadsbehandlingAvbrutt: {
+            ident: string;
+            /** Format: uuid */
+            behandlingId: string;
+            /** Format: uuid */
+            behandlingsskjedeId: string;
+            /** Format: uuid */
+            "s\u00F8knadId": string;
+            "\u00E5rsak"?: string;
+        };
+        FerietilleggKvittering: {
+            antallBestilt: number;
+            "opptjenings\u00E5r": number;
+            tidBrukt?: string;
         };
         DatalastKvittering: {
             /** Format: uuid */
@@ -1397,8 +1871,51 @@ export interface components {
             behandlingId: components["schemas"]["BehandlingId"];
             behandlingskjedeId: components["schemas"]["BehandlingId"];
         };
-        /** @enum {string} */
-        VilkaarNavn: "Er medlemmet ikke påvirket av streik eller lock-out?" | "Krav til arbeidssøker" | "Krav til tap av arbeidsinntekt" | "Krav til tap av arbeidsinntekt og arbeidstid" | "Krav til utdanning eller opplæring" | "Mottar ikke andre fulle ytelser" | "Oppfyller krav til ikke utestengt" | "Oppfyller kravet til alder" | "Oppfyller kravet til heltid- og deltidsarbeid" | "Oppfyller kravet til medlemskap" | "Oppfyller kravet til minsteinntekt" | "Oppfyller kravet til mobilitet" | "Oppfyller kravet til opphold i Norge" | "Oppfyller kravet til opphold i Norge eller unntak" | "Oppfyller kravet til permittering" | "Oppfyller kravet til permittering i fiskeindustrien" | "Oppfyller kravet til verneplikt" | "Oppfyller kravet til å ta ethvert arbeid" | "Oppfyller kravet til å være arbeidsfør" | "Registrert som arbeidssøker på søknadstidspunktet" | "Tap av arbeidstid er minst terskel" | "Utfall etter samordning";
+        /** @description En sak, det vil si en sammenhengende behandlingskjede med tilhørende status og behandlingshistorikk */
+        Sak: {
+            sakId: components["schemas"]["BehandlingId"];
+            status: components["schemas"]["SakStatus"];
+            /** @description Alle behandlinger i saken, i kjedet rekkefølge (nyeste først) */
+            behandlinger: components["schemas"]["BehandlingSammendrag"][];
+        };
+        /** @description Gjeldende status for saken, basert på siste ferdigstilte behandling */
+        SakStatus: {
+            /** @description Om bruker har en løpende rett på dagpenger i dag */
+            "harL\u00F8pendeRett": boolean;
+            /**
+             * Format: date
+             * @description Fra og med dato for gjeldende rettighetsperiode
+             */
+            fraOgMed?: string;
+            /**
+             * Format: date
+             * @description Til og med dato for gjeldende rettighetsperiode, hvis den er avsluttet
+             */
+            tilOgMed?: string;
+            sisteMeldeperiode?: components["schemas"]["LukketPeriode"];
+            /** @description Antall gjenstående dager med rett på dagpenger */
+            "gjenst\u00E5endeDager"?: number;
+            /**
+             * Format: date-time
+             * @description Tidspunktet siste ferdigstilte behandling i saken ble ferdig
+             */
+            sistEndret?: string;
+        };
+        /** @description En tynn representasjon av en behandling i en behandlingskjede */
+        BehandlingSammendrag: {
+            behandlingId: components["schemas"]["BehandlingId"];
+            /** Format: date-time */
+            opprettet: string;
+            /**
+             * Format: date-time
+             * @description Tidspunktet behandlingen ble ferdigstilt, hvis den er ferdig
+             */
+            ferdigstilt?: string;
+            /** @description Hvilken hendelse som utløste behandlingen */
+            behandletHendelse: components["schemas"]["Hendelse"];
+            /** @description Hvilken avgjørelse behandlingen førte til, hvis den er ferdig */
+            "f\u00F8rteTil"?: components["schemas"]["Avgj\u00F8relse"];
+        };
     };
     responses: never;
     parameters: never;
@@ -1444,6 +1961,62 @@ export interface operations {
             };
         };
     };
+    endreOpplysning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Behandlingens id */
+                behandlingId: string;
+                /** @description Opplysningens id */
+                opplysningId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndreOpplysning"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kvittering"];
+                };
+            };
+            /** @description Behandlingen er ikke i riktig tilstand for redigering */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+            /** @description Opplysningen kan ikke endres */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+            /** @description Feil ved endring av opplysning */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+        };
+    };
     fjernOpplysning: {
         parameters: {
             query?: never;
@@ -1465,6 +2038,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Kvittering"];
+                };
+            };
+            /** @description Behandlingen er ikke i riktig tilstand for fjerning av opplysning */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+            /** @description Opplysningen kan ikke redigeres */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
                 };
             };
             /** @description Feil ved fjerning av opplysning */
@@ -1501,6 +2092,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Kvittering"];
+                };
+            };
+            /** @description Behandlingen er ikke i riktig tilstand for redigering */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+            /** @description Opplysningen kan ikke legges til */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
                 };
             };
             /** @description Feil ved redigering av opplysninger */
@@ -1573,6 +2182,15 @@ export interface operations {
             };
             /** @description Du har ikke tilgang til å kvittere ut denne avklaringen */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpProblem"];
+                };
+            };
+            /** @description Behandlingen har en pågående redigering */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
