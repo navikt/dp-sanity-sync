@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@navikt/oasis": "^4.1.1",
-    "@sanity/client": "^7.14.1",
+    "@sanity/client": "^8.0.0",
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
