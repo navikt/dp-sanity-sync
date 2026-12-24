@@ -1,4 +1,4 @@
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26-dev AS builder
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26-dev@sha256:cc60583839c20e48143dbeb8d177702bb02d91ef994b2db126d27083a54c8efa AS builder
 
 USER root
 WORKDIR /app
@@ -12,7 +12,7 @@ RUN --mount=type=secret,id=NODE_AUTH_TOKEN,env=NODE_AUTH_TOKEN \
     pnpm install --frozen-lockfile --prod
 
 # Runtime has no shell/package manager, so dependencies must be installed in the builder stage above.
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26@sha256:3da883bdafa6f6d9e10b4e007b987ac82b5c33f239176a0b10e6598fd3c55bc8
 
 WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
